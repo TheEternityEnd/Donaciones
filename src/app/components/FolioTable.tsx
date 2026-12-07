@@ -35,14 +35,17 @@ const translations = {
     all: "Todos",
     pharmacy: "Farmacia",
     orthopedics: "Ortopedia",
-    folio: "Folio ID",
-    timestamp: "Fecha/Hora",
-    origin: "Área de Origen",
+    folio: "Folio",
+    timestamp: "Fecha y Hora",
+    area: "Área",
     type: "Tipo",
     category: "Categoría",
     item: "Artículo",
+    registeredBy: "Registrado por",
+    donor: "Donante",
     quantity: "Cantidad",
     status: "Estado",
+    actions: "Acciones",
     completed: "Completado",
     pending: "Pendiente",
     inProcess: "En Proceso",
@@ -56,14 +59,17 @@ const translations = {
     all: "All",
     pharmacy: "Pharmacy",
     orthopedics: "Orthopedics",
-    folio: "Folio ID",
-    timestamp: "Date/Time",
-    origin: "Origin Area",
+    folio: "Folio",
+    timestamp: "Date & Time",
+    area: "Area",
     type: "Type",
     category: "Category",
     item: "Item",
+    registeredBy: "Registered By",
+    donor: "Donor",
     quantity: "Quantity",
     status: "Status",
+    actions: "Actions",
     completed: "Completed",
     pending: "Pending",
     inProcess: "In Process",
@@ -79,7 +85,6 @@ export function FolioTable({ folios, limit }: FolioTableProps) {
   const navigate = useNavigate();
   const t = translations[language];
   const [filter, setFilter] = useState<string>("all");
-  const [typeFilter, setTypeFilter] = useState<"all" | "ENTRADA" | "SALIDA" | "PRESTAMO">("all");
   const [selectedFolio, setSelectedFolio] = useState<Folio | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -87,12 +92,6 @@ export function FolioTable({ folios, limit }: FolioTableProps) {
 
   // Apply filters and search
   let filteredFolios = filter === "all" ? folios : folios.filter((f) => f.origin === filter);
-  if (typeFilter !== "all") {
-    filteredFolios = filteredFolios.filter((f) => {
-      const typeUpper = (typeof f.type === 'string' ? f.type : "").toUpperCase();
-      return typeUpper === typeFilter || (typeFilter === 'PRESTAMO' && typeUpper === 'PRÉSTAMO');
-    });
-  }
   
   const obtenerDonante = (folioObj: Folio) => {
     const observaciones = folioObj?.observations || "";
@@ -221,51 +220,21 @@ export function FolioTable({ folios, limit }: FolioTableProps) {
                 {origin}
               </button>
             ))}
-            <div className="h-6 w-px bg-gray-300 dark:bg-gray-600 mx-1"></div>
-            <button
-              onClick={() => setTypeFilter("all")}
-              className={`px-3 py-1 rounded-full text-sm transition-colors ${
-                typeFilter === "all"
-                  ? "bg-gray-800 text-white dark:bg-gray-200 dark:text-gray-900"
-                  : "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
-              }`}
-            >
-              Tipos: Todos
-            </button>
-            <button
-              onClick={() => setTypeFilter("ENTRADA")}
-              className={`px-3 py-1 rounded-full text-sm transition-colors ${
-                typeFilter === "ENTRADA"
-                  ? "bg-emerald-600 text-white"
-                  : "bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 hover:bg-emerald-100"
-              }`}
-            >
-              {t.entrance}
-            </button>
-            <button
-              onClick={() => setTypeFilter("SALIDA")}
-              className={`px-3 py-1 rounded-full text-sm transition-colors ${
-                typeFilter === "SALIDA"
-                  ? "bg-rose-600 text-white"
-                  : "bg-rose-50 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400 hover:bg-rose-100"
-              }`}
-            >
-              {t.exit}
-            </button>
           </div>
         </div>
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>id_folio</TableHead>
-                <TableHead>tipo_movimiento</TableHead>
-                <TableHead>area_origen</TableHead>
-                <TableHead>fecha_registro</TableHead>
-                <TableHead>id_usuario_registra</TableHead>
-                <TableHead>Donante</TableHead>
-                <TableHead className="text-center">estatus_folio</TableHead>
-                <TableHead className="text-center">Acciones</TableHead>
+                <TableHead>{t.folio}</TableHead>
+                <TableHead>{t.type}</TableHead>
+                <TableHead>{t.area}</TableHead>
+                <TableHead>{t.item}</TableHead>
+                <TableHead>{t.timestamp}</TableHead>
+                <TableHead>{t.registeredBy}</TableHead>
+                <TableHead>{t.donor}</TableHead>
+                <TableHead className="text-center">{t.status}</TableHead>
+                <TableHead className="text-center">{t.actions}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -281,6 +250,9 @@ export function FolioTable({ folios, limit }: FolioTableProps) {
                     <Badge variant="outline" className="border-gray-300 dark:border-gray-600 font-bold bg-[#1798BC]/10 text-[#1798BC] px-3 py-1 shadow-sm">
                       {folio.origin}
                     </Badge>
+                  </TableCell>
+                  <TableCell className="text-sm max-w-[180px] truncate text-gray-800 dark:text-gray-200" title={folio.itemName}>
+                    {folio.itemName || "-"}
                   </TableCell>
                   <TableCell className="text-sm text-gray-600 dark:text-gray-400">{folio.timestamp}</TableCell>
                   <TableCell className="text-sm">{folio.userId}</TableCell>

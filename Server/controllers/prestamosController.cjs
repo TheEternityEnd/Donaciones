@@ -1,24 +1,21 @@
 const { pool, query } = require('../config/db.cjs');
-const { vistaSQL } = require('./donacionesController.cjs');
 
 const getPrestamosActivos = async (req, res, next) => {
   try {
     const sql = `
       SELECT 
-        fm.id_folio, 
-        COALESCE(inv.nombre, det.nombre_item) AS nombre_item, 
-        cp.nombre_solicitante, 
-        fm.fecha_registro AS fecha_hora_prestamo, 
-        cp.fecha_hora_devolucion_pactada, 
-        cp.estatus_prestamo,
-        fm.estatus_folio
-      FROM donaciones.folios_maestros fm
-      JOIN donaciones.detalle_operaciones det ON fm.id_folio = det.id_folio
-      JOIN donaciones.control_prestamos cp ON fm.id_folio = cp.id_folio
-      LEFT JOIN ortopedia.inventario inv ON det.id_item_externo = inv.id_articulo
-      WHERE fm.tipo_movimiento = 'PRESTAMO' 
-      AND cp.estatus_prestamo != 'DEVUELTO'
-      ORDER BY fm.fecha_registro DESC
+        p.id_prestamo AS id_folio,
+        COALESCE(inv.nombre, 'Equipo ortopédico') AS nombre_item,
+        COALESCE(b.nombre_completo, 'Beneficiario') AS nombre_solicitante,
+        p.fecha_prestamo AS fecha_hora_prestamo,
+        p.fecha_limite_devolucion AS fecha_hora_devolucion_pactada,
+        p.estado_prestamo AS estatus_prestamo,
+        'true' AS estatus_folio
+      FROM ortopedia.prestamos p
+      LEFT JOIN ortopedia.inventario inv ON p.id_articulo = inv.id_articulo
+      LEFT JOIN ortopedia.beneficiarios b ON p.id_beneficiario = b.id_beneficiario
+      WHERE LOWER(TRIM(COALESCE(p.estado_prestamo, ''))) NOT IN ('devuelto', 'cancelado', 'finalizado')
+      ORDER BY p.fecha_prestamo DESC
     `;
     const result = await query(sql);
     res.json(result.rows);
@@ -30,10 +27,20 @@ const getPrestamosActivos = async (req, res, next) => {
 const getPrestamosMora = async (req, res, next) => {
   try {
     const sql = `
-      ${vistaSQL}
-      WHERE "Operacion" = 'PRESTAMO' 
-      AND "Estado_Prestamo" IN ('ACTIVO', 'MORA')
-      AND "Vencimiento_Prestamo" < CURRENT_DATE
+      SELECT 
+        p.id_prestamo AS id_folio,
+        COALESCE(inv.nombre, 'Equipo ortopédico') AS nombre_item,
+        COALESCE(b.nombre_completo, 'Beneficiario') AS nombre_solicitante,
+        p.fecha_prestamo AS fecha_hora_prestamo,
+        p.fecha_limite_devolucion AS fecha_hora_devolucion_pactada,
+        p.estado_prestamo AS estatus_prestamo,
+        'true' AS estatus_folio
+      FROM ortopedia.prestamos p
+      LEFT JOIN ortopedia.inventario inv ON p.id_articulo = inv.id_articulo
+      LEFT JOIN ortopedia.beneficiarios b ON p.id_beneficiario = b.id_beneficiario
+      WHERE p.fecha_limite_devolucion < CURRENT_DATE
+        AND LOWER(TRIM(COALESCE(p.estado_prestamo, ''))) NOT IN ('devuelto', 'cancelado', 'finalizado')
+      ORDER BY p.fecha_limite_devolucion ASC
     `;
     const result = await query(sql);
     res.json(result.rows);

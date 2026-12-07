@@ -158,6 +158,7 @@ export function Dashboard() {
     return false;
   }).length;
   const pendingOutflowsCount = folios.filter(d => (d.type || '').toUpperCase() === 'SALIDA' && d.status === 'Pendiente').length;
+  const activeLoansCount = loans.filter((l) => l.status !== "Devuelto").length;
   const expiringSuppliesCount = dynamicAlerts.filter((a) => a.id.startsWith("caducidad-")).length;
 
   return (
@@ -177,7 +178,7 @@ export function Dashboard() {
           icon={AlertTriangle}
           color="#F59E0B"
         />
-        <KPICard title={t.activeLoans} value={loading ? "..." : loans.length} icon={Users} color="#8B5CF6" />
+        <KPICard title={t.activeLoans} value={loading ? "..." : activeLoansCount} icon={Users} color="#8B5CF6" />
         <KPICard
           title={t.expiringSupplies}
           value={loading ? "..." : expiringSuppliesCount}
