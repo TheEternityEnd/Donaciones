@@ -81,20 +81,6 @@ export function Dashboard() {
           actionPath: "/inventory",
           actionText: language === "es" ? "Ir a Inventario" : "Go to Inventory"
         });
-      } else if (stock < 5) {
-        dynamicAlerts.push({
-          id: `reorden-${item.id_articulo}`,
-          type: "warning",
-          priority: 4,
-          title: language === "es" ? "Punto de Reorden" : "Reorder Point",
-          description: language === "es"
-            ? `El artículo ${item.nombre} cuenta con stock bajo (${stock} unidades).`
-            : `Item ${item.nombre} has low stock (${stock} units).`,
-          timestamp: new Date().toLocaleDateString(),
-          actionRequired: true,
-          actionPath: "/inventory",
-          actionText: language === "es" ? "Revisar Stock" : "Check Stock"
-        });
       }
     });
   }
