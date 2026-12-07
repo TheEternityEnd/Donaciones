@@ -1,4 +1,4 @@
-import { Package, AlertCircle, TrendingDown, TrendingUp, Loader2, Pill } from "lucide-react";
+import { Package, AlertCircle, TrendingDown, TrendingUp, Loader2, Pill, Accessibility } from "lucide-react";
 import { Card } from "../components/ui/card";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
@@ -31,6 +31,7 @@ const translations = {
     itemUnavailableAlert: "Artículo no disponible",
     lastUpdate: "Última actualización",
     registerMedicine: "Registrar Medicamento",
+    registerOrthopedics: "Registrar Ortopedia",
     noResults: "No se encontraron artículos que coincidan con la búsqueda.",
   },
   en: {
@@ -53,6 +54,7 @@ const translations = {
     itemUnavailableAlert: "Item unavailable",
     lastUpdate: "Last updated",
     registerMedicine: "Register Medicine",
+    registerOrthopedics: "Register Orthopedics",
     noResults: "No items found matching your search.",
   },
 };
@@ -144,13 +146,22 @@ export function Inventory() {
             {t.lastUpdate}: {lastUpdate.toLocaleDateString()} {lastUpdate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
           </p>
         </div>
-        <Button
-          onClick={() => navigate("/register-medicine")}
-          className="self-start sm:self-auto bg-[#1798BC] hover:bg-[#147a9a] text-white gap-2"
-        >
-          <Pill className="w-4 h-4" />
-          {t.registerMedicine}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+          <Button
+            onClick={() => navigate("/register-medicine")}
+            className="bg-[#1798BC] hover:bg-[#147a9a] text-white gap-2"
+          >
+            <Pill className="w-4 h-4" />
+            {t.registerMedicine}
+          </Button>
+          <Button
+            onClick={() => navigate("/register-orthopedics")}
+            className="bg-[#1798BC] hover:bg-[#147a9a] text-white gap-2"
+          >
+            <Accessibility className="w-4 h-4" />
+            {t.registerOrthopedics}
+          </Button>
+        </div>
       </div>
 
       {loading ? (
