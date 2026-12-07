@@ -1,10 +1,12 @@
-import { Package, AlertCircle, TrendingDown, TrendingUp, Loader2 } from "lucide-react";
+import { Package, AlertCircle, TrendingDown, TrendingUp, Loader2, Pill } from "lucide-react";
 import { Card } from "../components/ui/card";
 import { Badge } from "../components/ui/badge";
+import { Button } from "../components/ui/button";
 import { Progress } from "../components/ui/progress";
 import { useTheme } from "../contexts/ThemeContext";
 import { useData } from "../contexts/DataContext";
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router";
 import { storage } from "../components/data/Storage";
 import { InventarioItem } from "./type";
 
@@ -28,6 +30,7 @@ const translations = {
     belowMinimumAlert: "Stock por debajo del mínimo requerido",
     itemUnavailableAlert: "Artículo no disponible",
     lastUpdate: "Última actualización",
+    registerMedicine: "Registrar Medicamento",
     noResults: "No se encontraron artículos que coincidan con la búsqueda.",
   },
   en: {
@@ -49,6 +52,7 @@ const translations = {
     belowMinimumAlert: "Stock below required minimum",
     itemUnavailableAlert: "Item unavailable",
     lastUpdate: "Last updated",
+    registerMedicine: "Register Medicine",
     noResults: "No items found matching your search.",
   },
 };
@@ -56,6 +60,7 @@ const translations = {
 export function Inventory() {
   const { language } = useTheme();
   const { searchQuery } = useData();
+  const navigate = useNavigate();
   const t = translations[language];
 
   const [data, setData] = useState<InventarioItem[]>([]);
@@ -132,11 +137,20 @@ export function Inventory() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-gray-900 dark:text-white">{t.title}</h2>
-        <p className="text-sm text-gray-500 dark:text-gray-400">
-          {t.lastUpdate}: {lastUpdate.toLocaleDateString()} {lastUpdate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-white">{t.title}</h2>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
+            {t.lastUpdate}: {lastUpdate.toLocaleDateString()} {lastUpdate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+          </p>
+        </div>
+        <Button
+          onClick={() => navigate("/register-medicine")}
+          className="self-start sm:self-auto bg-[#1798BC] hover:bg-[#147a9a] text-white gap-2"
+        >
+          <Pill className="w-4 h-4" />
+          {t.registerMedicine}
+        </Button>
       </div>
 
       {loading ? (

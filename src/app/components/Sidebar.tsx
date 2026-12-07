@@ -2,6 +2,7 @@ import { NavLink } from "react-router";
 import {
   LayoutDashboard,
   Package,
+  Pill,
   FileText,
   ArrowRightLeft,
   Users,
@@ -26,6 +27,7 @@ interface SidebarProps {
 const navigationItems = [
   { icon: LayoutDashboard, label: { es: "Dashboard", en: "Dashboard" }, path: "/" },
   { icon: Package, label: { es: "Inventario", en: "Inventory" }, path: "/inventory" },
+  { icon: Pill, label: { es: "Registrar Medicamento", en: "Register Medicine" }, path: "/register-medicine" },
   { icon: FileText, label: { es: "Registro de Donaciones", en: "Donation Registry" }, path: "/registry" },
   //{ icon: ArrowRightLeft, label: { es: "Solicitudes de Salida", en: "Outflow Requests" }, path: "/outflow" },
   //{ icon: Users, label: { es: "Préstamos de Equipos", en: "Equipment Loans" }, path: "/loans" },

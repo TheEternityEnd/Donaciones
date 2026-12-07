@@ -106,3 +106,27 @@ export interface InventarioItem {
   codigo?: string | null;
   estado_fisico?: string | null;
 }
+
+export interface NuevoMedicamentoPayload {
+  nombre: string;
+  tipo_medicamento?: string;
+  concentracion?: string;
+  cantidad_actual: number;
+  stock_minimo?: number;
+  sede?: string;
+  ubicacion?: string;
+  estante?: string;
+  codigo_barras?: string;
+  lote_serie?: string;
+  fecha_caducidad?: string;
+  donante?: string;
+  observaciones_generales?: string;
+}
+
+export interface NuevoMedicamentoResponse {
+  success: boolean;
+  id_folio?: number;
+  id_medicamento?: number;
+  id_existencia?: number;
+  error?: string;
+}

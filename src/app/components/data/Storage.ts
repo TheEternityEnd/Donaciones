@@ -5,7 +5,9 @@ import {
     DetalleOperacion,
     ControlPrestamo,
     InventarioItem,
-    CategoriaOrtopedia
+    CategoriaOrtopedia,
+    NuevoMedicamentoPayload,
+    NuevoMedicamentoResponse
 } from '../../pages/type';
 
 /**
@@ -125,6 +127,32 @@ export const storage = {
         const response = await fetchWithAuth(`${API_URL}/ortopedia-categorias`, getFetchOptions('GET'));
         const data = await response.json();
         return Array.isArray(data) ? data : [];
+    },
+
+    /**
+     * Obtiene el listado de sedes de Farmacia desde farmacia.ajustes.
+     */
+    async getSedesFarmacia(): Promise<string[]> {
+        const response = await fetchWithAuth(`${API_URL}/farmacia/sedes`, getFetchOptions('GET'));
+        const data = await response.json();
+        if (Array.isArray(data)) return data;
+        if (data && Array.isArray(data.sedes)) return data.sedes;
+        return [];
+    },
+
+    /**
+     * Registra un nuevo medicamento en Farmacia y genera su folio de entrada por donación.
+     */
+    async registrarMedicamentoFarmacia(payload: NuevoMedicamentoPayload): Promise<NuevoMedicamentoResponse> {
+        const response = await fetchWithAuth(`${API_URL}/farmacia/medicamentos`, getFetchOptions('POST', payload));
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            return {
+                success: false,
+                error: data?.error || 'No se pudo registrar el medicamento.'
+            };
+        }
+        return data;
     },
 
     // --- GESTIÓN DE PRÉSTAMOS (FORMATO AMARILLO) ---

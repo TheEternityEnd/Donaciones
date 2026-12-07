@@ -6,6 +6,7 @@ import { DonationRegistry } from "./pages/DonationRegistry";
 import { OutflowRequests } from "./pages/OutflowRequests";
 import { EquipmentLoans } from "./pages/EquipmentLoans";
 import { MedicalReports } from "./pages/MedicalReports";
+import { RegisterMedicine } from "./pages/RegisterMedicine";
 
 export const router = createBrowserRouter([
   {
@@ -14,6 +15,7 @@ export const router = createBrowserRouter([
     children: [
       { index: true, Component: Dashboard },
       { path: "inventory", Component: Inventory },
+      { path: "register-medicine", Component: RegisterMedicine },
       { path: "registry", Component: DonationRegistry },
       { path: "outflow", Component: OutflowRequests },
       { path: "loans", Component: EquipmentLoans },
