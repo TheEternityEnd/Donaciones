@@ -62,11 +62,11 @@ export function OutflowRequests() {
   };
 
   const mapStatusFrontend = (req: VistaHistorialCompleto) => {
+    if (req.Estado_Prestamo === 'CANCELADO' || req.Estado_Prestamo === 'RECHAZADO') return "rejected";
+    if (req.Estado_Prestamo === 'ACTIVO' || req.Estado_Prestamo === 'DEVUELTO') return "approved";
     // If it's explicitly 'false' in Estatus_Folio, it is still pending
     if ((req as any).Estatus_Folio === 'false') return "pending";
     if (req.Estado_Prestamo === 'PENDIENTE') return "pending";
-    if (req.Estado_Prestamo === 'ACTIVO' || req.Estado_Prestamo === 'DEVUELTO') return "approved";
-    if (req.Estado_Prestamo === 'CANCELADO' || req.Estado_Prestamo === 'RECHAZADO') return "rejected";
     if (req.Operacion === 'SALIDA') return "approved";
     return "pending";
   };
@@ -76,8 +76,13 @@ export function OutflowRequests() {
       const success = await storage.actualizarSolicitud(folioId, 'ACTIVO');
       if (success) {
         setRequestsList((prev) =>
-          prev.map((req) => (req.Folio === folioId ? { ...req, Estado_Prestamo: "ACTIVO" } : req))
+          prev.map((req) =>
+            req.Folio === folioId
+              ? ({ ...req, Estado_Prestamo: "ACTIVO", Estatus_Folio: "true" } as VistaHistorialCompleto)
+              : req
+          )
         );
+        window.dispatchEvent(new Event("donationsUpdated"));
         toast.success(language === "es" ? "Solicitud aprobada" : "Request approved", {
           description: language === "es"
             ? `La solicitud (Folio: ${folioId}) ha sido aprobada exitosamente.`
@@ -94,8 +99,13 @@ export function OutflowRequests() {
       const success = await storage.actualizarSolicitud(folioId, 'CANCELADO');
       if (success) {
         setRequestsList((prev) =>
-          prev.map((req) => (req.Folio === folioId ? { ...req, Estado_Prestamo: "CANCELADO" } : req))
+          prev.map((req) =>
+            req.Folio === folioId
+              ? ({ ...req, Estado_Prestamo: "CANCELADO", Estatus_Folio: "false" } as VistaHistorialCompleto)
+              : req
+          )
         );
+        window.dispatchEvent(new Event("donationsUpdated"));
         toast.error(language === "es" ? "Solicitud rechazada" : "Request rejected", {
           description: language === "es"
             ? `La solicitud (Folio: ${folioId}) ha sido rechazada.`

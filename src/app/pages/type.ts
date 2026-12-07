@@ -36,6 +36,7 @@ export interface DetalleOperacion {
   cantidad: number;
   lote_serie?: string;
   estado_fisico_entrega?: string;
+  fecha_caducidad?: string;
 }
 
 // 4. Control de Préstamos (Formato Amarillo)

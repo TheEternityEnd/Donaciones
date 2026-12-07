@@ -7,9 +7,6 @@ interface DataContextType {
   folios: Folio[];
   loans: Loan[];
   alerts: Alert[];
-  addFolio: (folio: Folio) => void;
-  updateLoanStatus: (loanId: string, status: Loan["status"]) => void;
-  updateFolioStatus: (folioId: string, status: Folio["status"]) => void;
   dismissAlert: (alertId: string) => void;
   searchQuery: string;
   setSearchQuery: (query: string) => void;
@@ -137,10 +134,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
     loadData(query);
   };
 
-  const addFolio = (folio: Folio) => {};
-  const updateLoanStatus = (loanId: string, status: Loan["status"]) => {};
-  const updateFolioStatus = (folioId: string, status: Folio["status"]) => {};
-
   const dismissAlert = (alertId: string) => {
     setAlerts((prev: Alert[]) => prev.filter((alert: Alert) => alert.id !== alertId));
   };
@@ -151,9 +144,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
         folios,
         loans,
         alerts,
-        addFolio,
-        updateLoanStatus,
-        updateFolioStatus,
         dismissAlert,
         searchQuery,
         setSearchQuery: handleSearchQueryChange,

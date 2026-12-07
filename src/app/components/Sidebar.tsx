@@ -27,8 +27,8 @@ const navigationItems = [
   { icon: LayoutDashboard, label: { es: "Dashboard", en: "Dashboard" }, path: "/" },
   { icon: Package, label: { es: "Inventario", en: "Inventory" }, path: "/inventory" },
   { icon: FileText, label: { es: "Registro de Donaciones", en: "Donation Registry" }, path: "/registry" },
-  { icon: ArrowRightLeft, label: { es: "Solicitudes de Salida", en: "Outflow Requests" }, path: "/outflow" },
-  { icon: Users, label: { es: "Préstamos de Equipos", en: "Equipment Loans" }, path: "/loans" },
+  //{ icon: ArrowRightLeft, label: { es: "Solicitudes de Salida", en: "Outflow Requests" }, path: "/outflow" },
+  //{ icon: Users, label: { es: "Préstamos de Equipos", en: "Equipment Loans" }, path: "/loans" },
   { icon: FileBarChart, label: { es: "Reportes Médicos", en: "Medical Reports" }, path: "/reports" },
 ];
 

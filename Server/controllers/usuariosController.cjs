@@ -6,12 +6,28 @@ const getUsuarioActivo = async (req, res, next) => {
       return res.status(401).json({ error: 'No se encontró una sesión activa' });
     }
     const usuario = req.usuario;
+    const idUsuario = usuario.id_usuario || usuario.id || 1;
+
+    let idioma_pref = 'es';
+    let tema_pref = 'light';
+
+    const configResult = await query(
+      'SELECT idioma_pref, tema_pref FROM donaciones.usuarios_config WHERE id_usuario = $1',
+      [idUsuario]
+    );
+    if (configResult.rows.length > 0) {
+      idioma_pref = configResult.rows[0].idioma_pref || 'es';
+      tema_pref = configResult.rows[0].tema_pref || 'light';
+    }
+
     res.json({
-      id_usuario: usuario.id_usuario || usuario.id || 1,
+      id_usuario: idUsuario,
       nombre: usuario.nombre || usuario.nombre_usuario || 'Usuario Comunitario',
       rol: usuario.rol || 'Personal',
       email: usuario.email || usuario.correo || '',
-      sedes: usuario.sedes || []
+      sedes: usuario.sedes || [],
+      idioma_pref,
+      tema_pref
     });
   } catch (error) {
     next(error);

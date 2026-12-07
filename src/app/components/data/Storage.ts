@@ -1,7 +1,6 @@
 import {
     VistaHistorialCompleto,
     UsuarioConfig,
-    ReporteCategoria,
     FolioMaestro,
     DetalleOperacion,
     ControlPrestamo,
@@ -146,16 +145,6 @@ export const storage = {
     async finalizarPrestamo(id_folio: number, notas: string): Promise<boolean> {
         const response = await fetchWithAuth(`${API_URL}/prestamos-devolucion`, getFetchOptions('PUT', { id_folio, notas }));
         return response.ok;
-    },
-
-    // --- REPORTES Y GRÁFICAS ---
-    /**
-     * Obtiene estadísticas de donaciones por categoría para el Dashboard.
-     */
-    async getReporteCategorias(): Promise<ReporteCategoria[]> {
-        const response = await fetchWithAuth(`${API_URL}/reportes/categorias`, getFetchOptions('GET'));
-        const data = await response.json();
-        return Array.isArray(data) ? data : [];
     },
 
     // --- CONFIGURACIÓN DE USUARIO ---

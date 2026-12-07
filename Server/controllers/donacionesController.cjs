@@ -79,8 +79,8 @@ const registrarMovimiento = async (req, res, next) => {
     const cantNum = Math.max(1, parseInt(detalle.cantidad) || 1);
     const doQuery = `
       INSERT INTO donaciones.detalle_operaciones 
-      (id_folio, categoria, id_item_externo, nombre_item, cantidad, lote_serie, estado_fisico_entrega)
-      VALUES ($1, $2, $3, $4, $5, $6, $7);
+      (id_folio, categoria, id_item_externo, nombre_item, cantidad, lote_serie, estado_fisico_entrega, fecha_caducidad)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8);
     `;
     const doValues = [
       id_folio,
@@ -89,7 +89,8 @@ const registrarMovimiento = async (req, res, next) => {
       detalle.nombre_item || 'Desconocido',
       cantNum,
       detalle.lote_serie || null,
-      detalle.estado_fisico_entrega || null
+      detalle.estado_fisico_entrega || null,
+      detalle.fecha_caducidad || null
     ];
     await client.query(doQuery, doValues);
 
@@ -146,20 +147,49 @@ const actualizarFolio = async (req, res, next) => {
 
   try {
     await client.query('BEGIN');
-    const fmResult = await client.query(
-      'UPDATE donaciones.folios_maestros SET area_origen = $1, observaciones_generales = $2 WHERE id_folio = $3 RETURNING *',
-      [area_origen, observaciones_generales, id]
+
+    const prevResult = await client.query(
+      `SELECT fm.tipo_movimiento, det.id_item_externo, det.cantidad
+       FROM donaciones.folios_maestros fm
+       LEFT JOIN donaciones.detalle_operaciones det ON fm.id_folio = det.id_folio
+       WHERE fm.id_folio = $1`,
+      [id]
     );
 
-    if (fmResult.rowCount === 0) {
+    if (prevResult.rowCount === 0) {
       await client.query('ROLLBACK');
       return res.status(404).json({ error: 'Folio no encontrado' });
     }
 
+    const prevRow = prevResult.rows[0];
+    const movUpper = (prevRow.tipo_movimiento || '').toUpperCase();
+    const cantidadAnterior = parseInt(prevRow.cantidad) || 0;
+    const nuevaCantidad = Math.max(1, parseInt(cantidad) || 1);
+
+    await client.query(
+      'UPDATE donaciones.folios_maestros SET area_origen = $1, observaciones_generales = $2 WHERE id_folio = $3 RETURNING *',
+      [area_origen, observaciones_generales, id]
+    );
+
     await client.query(
       'UPDATE donaciones.detalle_operaciones SET nombre_item = $1, cantidad = $2 WHERE id_folio = $3',
-      [nombre_item, cantidad, id]
+      [nombre_item, nuevaCantidad, id]
     );
+
+    if (prevRow.id_item_externo && nuevaCantidad !== cantidadAnterior) {
+      const diferencia = nuevaCantidad - cantidadAnterior;
+      if (movUpper === 'ENTRADA') {
+        await client.query(
+          'UPDATE ortopedia.inventario SET cantidad_disponible = GREATEST(0, cantidad_disponible + $1) WHERE id_articulo = $2',
+          [diferencia, prevRow.id_item_externo]
+        );
+      } else if (movUpper === 'SALIDA' || movUpper === 'PRESTAMO') {
+        await client.query(
+          'UPDATE ortopedia.inventario SET cantidad_disponible = GREATEST(0, cantidad_disponible - $1) WHERE id_articulo = $2',
+          [diferencia, prevRow.id_item_externo]
+        );
+      }
+    }
 
     await client.query('COMMIT');
     res.json({ success: true, message: 'Registro actualizado correctamente' });
@@ -177,14 +207,48 @@ const eliminarFolio = async (req, res, next) => {
 
   try {
     await client.query('BEGIN');
-    await client.query('DELETE FROM donaciones.control_prestamos WHERE id_folio = $1', [id]);
-    await client.query('DELETE FROM donaciones.detalle_operaciones WHERE id_folio = $1', [id]);
-    const result = await client.query('DELETE FROM donaciones.folios_maestros WHERE id_folio = $1 RETURNING *', [id]);
 
-    if (result.rowCount === 0) {
+    const infoResult = await client.query(
+      `SELECT fm.tipo_movimiento, det.id_item_externo, det.cantidad, cp.estatus_prestamo
+       FROM donaciones.folios_maestros fm
+       LEFT JOIN donaciones.detalle_operaciones det ON fm.id_folio = det.id_folio
+       LEFT JOIN donaciones.control_prestamos cp ON fm.id_folio = cp.id_folio
+       WHERE fm.id_folio = $1`,
+      [id]
+    );
+
+    if (infoResult.rowCount === 0) {
       await client.query('ROLLBACK');
       return res.status(404).json({ error: 'Folio no encontrado' });
     }
+
+    const { tipo_movimiento, id_item_externo, cantidad, estatus_prestamo } = infoResult.rows[0];
+    const movUpper = (tipo_movimiento || '').toUpperCase();
+    const cantNum = Math.max(0, parseInt(cantidad) || 0);
+    const estatusPrestamoUpper = (estatus_prestamo || '').toUpperCase();
+
+    if (id_item_externo && cantNum > 0) {
+      if (movUpper === 'ENTRADA') {
+        await client.query(
+          'UPDATE ortopedia.inventario SET cantidad_disponible = GREATEST(0, cantidad_disponible - $1) WHERE id_articulo = $2',
+          [cantNum, id_item_externo]
+        );
+      } else if (movUpper === 'SALIDA') {
+        await client.query(
+          'UPDATE ortopedia.inventario SET cantidad_disponible = cantidad_disponible + $1 WHERE id_articulo = $2',
+          [cantNum, id_item_externo]
+        );
+      } else if (movUpper === 'PRESTAMO' && estatusPrestamoUpper !== 'DEVUELTO') {
+        await client.query(
+          'UPDATE ortopedia.inventario SET cantidad_disponible = cantidad_disponible + $1 WHERE id_articulo = $2',
+          [cantNum, id_item_externo]
+        );
+      }
+    }
+
+    await client.query('DELETE FROM donaciones.control_prestamos WHERE id_folio = $1', [id]);
+    await client.query('DELETE FROM donaciones.detalle_operaciones WHERE id_folio = $1', [id]);
+    await client.query('DELETE FROM donaciones.folios_maestros WHERE id_folio = $1', [id]);
 
     await client.query('COMMIT');
     res.json({ success: true, message: 'Registro eliminado correctamente' });

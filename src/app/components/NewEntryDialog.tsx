@@ -31,6 +31,7 @@ const translations = {
     itemName: "Nombre del Artículo",
     quantity: "Cantidad",
     donor: "Donante (opcional)",
+    expirationDate: "Fecha de Caducidad (opcional)",
     cancel: "Cancelar",
     register: "Registrar",
     success: "Entrada registrada exitosamente",
@@ -51,6 +52,7 @@ const translations = {
     itemName: "Item Name",
     quantity: "Quantity",
     donor: "Donor (optional)",
+    expirationDate: "Expiration Date (optional)",
     cancel: "Cancel",
     register: "Register",
     success: "Entry registered successfully",
@@ -59,7 +61,7 @@ const translations = {
 };
 
 export function NewEntryDialog({ open, onOpenChange }: NewEntryDialogProps) {
-  const { addFolio, inventario: ortopediaItems, beneficiarios: ortopediaBeneficiarios } = useData();
+  const { inventario: ortopediaItems, beneficiarios: ortopediaBeneficiarios } = useData();
   const { language } = useTheme();
   const { user } = useAuth();
   const t = translations[language];
@@ -74,6 +76,7 @@ export function NewEntryDialog({ open, onOpenChange }: NewEntryDialogProps) {
     idItemExterno: null as number | null,
     quantity: "",
     donor: "",
+    fecha_caducidad: "",
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -94,6 +97,10 @@ export function NewEntryDialog({ open, onOpenChange }: NewEntryDialogProps) {
           nombre_item: formData.itemName,
           id_item_externo: formData.idItemExterno || undefined,
           cantidad: parseInt(formData.quantity),
+          fecha_caducidad:
+            formData.origin === "Farmacia" && formData.type === "Entrada" && formData.fecha_caducidad
+              ? formData.fecha_caducidad
+              : undefined,
         }
       });
 
@@ -114,6 +121,7 @@ export function NewEntryDialog({ open, onOpenChange }: NewEntryDialogProps) {
           idItemExterno: null,
           quantity: "",
           donor: "",
+          fecha_caducidad: "",
         });
 
         onOpenChange(false);
@@ -187,7 +195,7 @@ export function NewEntryDialog({ open, onOpenChange }: NewEntryDialogProps) {
                     <option value="" disabled>Selecciona un artículo</option>
                     {ortopediaItems.map(item => (
                       <option key={item.id_articulo} value={item.id_articulo}>
-                        {item.nombre} (Stock: {item.stock || 0})
+                        {item.nombre} (Stock: {item.cantidad_disponible ?? item.stock ?? 0})
                       </option>
                     ))}
                   </select>
@@ -214,6 +222,18 @@ export function NewEntryDialog({ open, onOpenChange }: NewEntryDialogProps) {
                   required
                 />
               </div>
+
+              {formData.origin === "Farmacia" && formData.type === "Entrada" && (
+                <div className="space-y-2">
+                  <Label htmlFor="fecha_caducidad">{t.expirationDate}</Label>
+                  <Input
+                    id="fecha_caducidad"
+                    type="date"
+                    value={formData.fecha_caducidad}
+                    onChange={(e) => setFormData({ ...formData, fecha_caducidad: e.target.value })}
+                  />
+                </div>
+              )}
 
               {formData.type === "Entrada" && (
                 <div className="space-y-2">
