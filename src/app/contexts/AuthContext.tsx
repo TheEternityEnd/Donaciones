@@ -36,8 +36,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch {
         // Ignorar errores de acceso a localStorage
       }
-      console.warn("🔒 No se detectó una sesión activa. Redirigiendo al Login Central...");
-      window.location.replace("http://wordsofhope.dyndns.org/");
+      console.warn("No se detectó una sesión activa. Redirigiendo al Login Central...");
+      window.location.replace("https://wordsofhope.dyndns.org/");
     };
 
     const verificarSesionReal = async () => {
