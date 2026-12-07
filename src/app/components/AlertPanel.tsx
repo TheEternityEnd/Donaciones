@@ -9,6 +9,7 @@ import { useNavigate } from "react-router";
 
 interface AlertPanelProps {
   alerts: Alert[];
+  onDismiss?: (id: string) => void;
 }
 
 const translations = {
@@ -24,7 +25,7 @@ const translations = {
   },
 };
 
-export function AlertPanel({ alerts }: AlertPanelProps) {
+export function AlertPanel({ alerts, onDismiss }: AlertPanelProps) {
   const { language } = useTheme();
   const { dismissAlert } = useData();
   const navigate = useNavigate();
@@ -67,7 +68,7 @@ export function AlertPanel({ alerts }: AlertPanelProps) {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => dismissAlert(alert.id)}
+              onClick={() => (onDismiss ? onDismiss(alert.id) : dismissAlert(alert.id))}
               className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6 p-0"
             >
               <X className="w-4 h-4" />

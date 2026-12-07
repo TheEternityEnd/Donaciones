@@ -1,7 +1,7 @@
 const config = require('../config/env.cjs');
 
 /**
- * 🛡️ Middleware Centralizado de Manejo de Errores
+ * Middleware Centralizado de Manejo de Errores
  * Registra el detalle del error en la consola del servidor y previene
  * la fuga de consultas SQL, tablas o detalles internos al cliente.
  */

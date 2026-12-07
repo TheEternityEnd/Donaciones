@@ -4,6 +4,7 @@ import { FolioTable } from "../components/FolioTable";
 import { AlertPanel } from "../components/AlertPanel";
 import { useTheme } from "../contexts/ThemeContext";
 import { useData } from "../contexts/DataContext";
+import { useState } from "react";
 
 const translations = {
   es: {
@@ -25,7 +26,7 @@ const translations = {
 export function Dashboard() {
   const { language } = useTheme();
   const t = translations[language];
-
+  const [dismissedIds, setDismissedIds] = useState<string[]>([]);
   const { folios, loans, inventario, loading } = useData();
 
   // Generar alertas dinámicas
@@ -128,10 +129,29 @@ export function Dashboard() {
 
   // Ordenar de mayor prioridad (0, 1, 2) a menor prioridad (5)
   dynamicAlerts.sort((a, b) => a.priority - b.priority);
+  const visibleAlerts = dynamicAlerts.filter((a) => !dismissedIds.includes(a.id));
 
   // Cálculos de KPI basados en DataContext
-  const currentMonthEntries = folios.filter(d => (d.type || '').toUpperCase() === 'ENTRADA').length;
+  const nowDate = new Date();
+  const currentMonth = nowDate.getMonth();
+  const currentYear = nowDate.getFullYear();
+
+  const currentMonthEntries = folios.filter((d) => {
+    if ((d.type || "").toUpperCase() !== "ENTRADA" || !d.timestamp) return false;
+    const ddmmyyyyMatch = d.timestamp.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (ddmmyyyyMatch) {
+      const month = parseInt(ddmmyyyyMatch[2], 10) - 1;
+      const year = parseInt(ddmmyyyyMatch[3], 10);
+      return month === currentMonth && year === currentYear;
+    }
+    const parsed = new Date(d.timestamp);
+    if (!isNaN(parsed.getTime())) {
+      return parsed.getMonth() === currentMonth && parsed.getFullYear() === currentYear;
+    }
+    return false;
+  }).length;
   const pendingOutflowsCount = folios.filter(d => (d.type || '').toUpperCase() === 'SALIDA' && d.status === 'Pendiente').length;
+  const expiringSuppliesCount = dynamicAlerts.filter((a) => a.id.startsWith("caducidad-")).length;
 
   return (
     <div className="space-y-6">
@@ -141,7 +161,7 @@ export function Dashboard() {
           title={t.totalEntries}
           value={loading ? "..." : currentMonthEntries}
           icon={TrendingUp}
-          trend={{ value: "Mes actual", isPositive: true }}
+          trend={{ value: language === "es" ? "Mes actual" : "Current month", isPositive: true }}
           color="#1798BC"
         />
         <KPICard
@@ -151,7 +171,12 @@ export function Dashboard() {
           color="#F59E0B"
         />
         <KPICard title={t.activeLoans} value={loading ? "..." : loans.length} icon={Users} color="#8B5CF6" />
-        <KPICard title={t.expiringSupplies} value={loading ? "..." : 0} icon={Package} color="#EF4444" />
+        <KPICard
+          title={t.expiringSupplies}
+          value={loading ? "..." : expiringSuppliesCount}
+          icon={Package}
+          color="#EF4444"
+        />
       </div>
 
       {/* Main Content Grid */}
@@ -163,7 +188,10 @@ export function Dashboard() {
 
         {/* Alerts Panel - Takes 1 column */}
         <div className="lg:col-span-1">
-          <AlertPanel alerts={dynamicAlerts} />
+          <AlertPanel
+            alerts={visibleAlerts}
+            onDismiss={(id) => setDismissedIds((prev) => [...prev, id])}
+          />
         </div>
       </div>
     </div>

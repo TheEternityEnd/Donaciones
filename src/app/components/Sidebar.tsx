@@ -10,6 +10,7 @@ import {
   Sun,
   Languages,
   User,
+  LogOut,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
@@ -33,7 +34,7 @@ const navigationItems = [
 
 export function Sidebar({ collapsed, onToggle }: SidebarProps) {
   const { theme, toggleTheme, language, toggleLanguage } = useTheme();
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
 
   return (
     <aside
@@ -111,17 +112,37 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
         </button>
 
         {/* User Profile */}
-        <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
-          <div className="w-8 h-8 rounded-full bg-[#1798BC] flex items-center justify-center flex-shrink-0">
-            <User className="w-4 h-4 text-white" />
-          </div>
-          {!collapsed && (
-            <div className="flex flex-col items-start overflow-hidden text-left">
-              <span className="text-sm font-medium truncate w-full">{user?.nombre || "Admin User"}</span>
-              <span className="text-xs text-gray-500 dark:text-gray-400 truncate w-full">{user?.email || "admin@centrocomunitario.org"}</span>
-            </div>
+        <div
+          className={cn(
+            "w-full flex items-center rounded-lg text-gray-700 dark:text-gray-300",
+            collapsed ? "flex-col gap-2 py-2" : "justify-between gap-2 px-3 py-2.5"
           )}
-        </button>
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className="w-8 h-8 rounded-full bg-[#1798BC] flex items-center justify-center flex-shrink-0"
+              title={collapsed ? (user?.nombre || "Admin User") : ""}
+            >
+              <User className="w-4 h-4 text-white" />
+            </div>
+            {!collapsed && (
+              <div className="flex flex-col items-start overflow-hidden text-left min-w-0">
+                <span className="text-sm font-medium truncate w-full">{user?.nombre || "Admin User"}</span>
+                <span className="text-xs text-gray-500 dark:text-gray-400 truncate w-full">
+                  {user?.email || "admin@centrocomunitario.org"}
+                </span>
+              </div>
+            )}
+          </div>
+          <button
+            onClick={logout}
+            title={language === "es" ? "Cerrar sesión" : "Log out"}
+            aria-label={language === "es" ? "Cerrar sesión" : "Log out"}
+            className="p-2 rounded-lg text-gray-500 hover:text-red-600 hover:bg-red-50 dark:text-gray-400 dark:hover:text-red-400 dark:hover:bg-red-900/20 transition-colors flex-shrink-0"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
+        </div>
 
         {/* Collapse Toggle */}
         <button

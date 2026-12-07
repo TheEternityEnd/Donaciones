@@ -176,20 +176,6 @@ export function MedicalReports() {
     }, 500);
   };
 
-  const handleHistoryDownload = (reportName: string) => {
-    if (loading) return;
-    toast.info(
-      language === "es" ? "Generando histórico..." : "Generating history...",
-      { description: reportName }
-    );
-    setTimeout(() => {
-      generatePDF(reportName, data); // Uses general data to mock historical DL
-      toast.success(
-        language === "es" ? "Reporte generado" : "Report generated"
-      );
-    }, 500);
-  };
-
   const reportTypes = [
     {
       title: t.monthlyReport,
@@ -299,43 +285,6 @@ export function MedicalReports() {
           <FileBarChart className="w-4 h-4" />
           {t.generate}
         </Button>
-      </Card>
-
-      {/* Recent Reports History */}
-      <Card className="p-6 bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700">
-        <h3 className="font-semibold text-lg text-gray-900 dark:text-white mb-4">{t.historyTitle}</h3>
-        <div className="space-y-3">
-          {[
-            { name: "Reporte Mensual - Marzo 2024", date: "2024-03-20", size: "245 KB" },
-            { name: "Log de Salidas - Q1 2024", date: "2024-03-15", size: "189 KB" },
-            { name: "Estadísticas Anuales 2023", date: "2024-03-10", size: "412 KB" },
-          ].map((report, index) => (
-            <div
-              key={index}
-              className="flex items-center justify-between p-3 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <FileText className="w-5 h-5 text-gray-400" />
-                <div>
-                  <p className="text-sm font-medium text-gray-900 dark:text-white">{report.name}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
-                    {report.date} • {report.size}
-                  </p>
-                </div>
-              </div>
-              <Button
-                onClick={() => handleHistoryDownload(report.name)}
-                disabled={loading}
-                variant="outline"
-                size="sm"
-                className="gap-2"
-              >
-                <Download className="w-4 h-4" />
-                {t.download}
-              </Button>
-            </div>
-          ))}
-        </div>
       </Card>
     </div>
   );

@@ -36,17 +36,6 @@ const translations = {
   },
 };
 
-const inventoryData = [
-  { name: "Antibióticos", category: "Farmacia", stock: 150, minimum: 50, status: "normal" },
-  { name: "Analgésicos", category: "Farmacia", stock: 15, minimum: 30, status: "critical" },
-  { name: "Antiinflamatorios", category: "Farmacia", stock: 85, minimum: 40, status: "normal" },
-  { name: "Sillas de Ruedas", category: "Ortopedia", stock: 8, minimum: 5, status: "normal" },
-  { name: "Muletas", category: "Ortopedia", stock: 12, minimum: 10, status: "low" },
-  { name: "Andadores", category: "Ortopedia", stock: 6, minimum: 8, status: "critical" },
-  { name: "Antihipertensivos", category: "Farmacia", stock: 45, minimum: 30, status: "normal" },
-  { name: "Bastones", category: "Ortopedia", stock: 18, minimum: 12, status: "normal" },
-];
-
 export function Inventory() {
   const { language } = useTheme();
   const t = translations[language];
