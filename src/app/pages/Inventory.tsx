@@ -3,6 +3,7 @@ import { Card } from "../components/ui/card";
 import { Badge } from "../components/ui/badge";
 import { Progress } from "../components/ui/progress";
 import { useTheme } from "../contexts/ThemeContext";
+import { useData } from "../contexts/DataContext";
 import { useState, useEffect } from "react";
 import { storage } from "../components/data/Storage";
 import { InventarioItem } from "./type";
@@ -20,6 +21,7 @@ const translations = {
     low: "Bajo",
     critical: "Crítico",
     lastUpdate: "Última actualización",
+    noResults: "No se encontraron artículos que coincidan con la búsqueda.",
   },
   en: {
     title: "General Inventory",
@@ -33,11 +35,13 @@ const translations = {
     low: "Low",
     critical: "Critical",
     lastUpdate: "Last updated",
+    noResults: "No items found matching your search.",
   },
 };
 
 export function Inventory() {
   const { language } = useTheme();
+  const { searchQuery } = useData();
   const t = translations[language];
 
   const [data, setData] = useState<InventarioItem[]>([]);
@@ -82,6 +86,20 @@ export function Inventory() {
     return Math.min((stockNum / (minNum * 2)) * 100, 100);
   };
 
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredData = !normalizedQuery
+    ? data
+    : data.filter((item) => {
+        const name = String(item.name || "").toLowerCase();
+        const category = String(item.category || "").toLowerCase();
+        const subcategory = String(item.subcategory || "").toLowerCase();
+        return (
+          name.includes(normalizedQuery) ||
+          category.includes(normalizedQuery) ||
+          subcategory.includes(normalizedQuery)
+        );
+      });
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -95,9 +113,13 @@ export function Inventory() {
         <div className="flex justify-center items-center py-12">
           <Loader2 className="w-8 h-8 text-[#1798BC] animate-spin" />
         </div>
+      ) : filteredData.length === 0 ? (
+        <div className="p-12 text-center text-gray-500 dark:text-gray-400 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+          {t.noResults}
+        </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {data.map((item, index) => {
+          {filteredData.map((item, index) => {
             const status = getCalculatedStatus(item.stock, item.minimum);
             return (
               <Card key={index} className="p-6 bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700">

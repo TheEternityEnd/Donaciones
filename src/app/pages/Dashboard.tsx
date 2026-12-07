@@ -27,7 +27,7 @@ export function Dashboard() {
   const { language } = useTheme();
   const t = translations[language];
   const [dismissedIds, setDismissedIds] = useState<string[]>([]);
-  const { folios, loans, inventario, loading } = useData();
+  const { folios, loans, inventario, loading, searchQuery } = useData();
 
   // Generar alertas dinámicas
   const dynamicAlerts: any[] = [];
@@ -129,7 +129,14 @@ export function Dashboard() {
 
   // Ordenar de mayor prioridad (0, 1, 2) a menor prioridad (5)
   dynamicAlerts.sort((a, b) => a.priority - b.priority);
-  const visibleAlerts = dynamicAlerts.filter((a) => !dismissedIds.includes(a.id));
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const visibleAlerts = dynamicAlerts.filter((a) => {
+    if (dismissedIds.includes(a.id)) return false;
+    if (!normalizedQuery) return true;
+    const title = String(a.title || "").toLowerCase();
+    const description = String(a.description || "").toLowerCase();
+    return title.includes(normalizedQuery) || description.includes(normalizedQuery);
+  });
 
   // Cálculos de KPI basados en DataContext
   const nowDate = new Date();

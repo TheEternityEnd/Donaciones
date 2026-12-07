@@ -27,7 +27,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [inventario, setInventario] = useState<any[]>([]);
   const [beneficiarios, setBeneficiarios] = useState<any[]>([]);
 
-  const loadData = async (query = searchQuery) => {
+  const loadData = async (query = "") => {
     if (!user) return;
     setLoading(true);
     try {
@@ -131,7 +131,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const handleSearchQueryChange = (query: string) => {
     setSearchQueryState(query);
-    loadData(query);
   };
 
   const dismissAlert = (alertId: string) => {

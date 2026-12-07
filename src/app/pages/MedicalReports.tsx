@@ -1,9 +1,10 @@
-import { FileBarChart, Download, Calendar, FileText, Loader2 } from "lucide-react";
+import { FileBarChart, Download, Calendar, FileText, Loader2, Search } from "lucide-react";
 import { Card } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import { useTheme } from "../contexts/ThemeContext";
+import { useData } from "../contexts/DataContext";
 import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import { storage } from "../components/data/Storage";
@@ -56,6 +57,7 @@ const translations = {
 
 export function MedicalReports() {
   const { language } = useTheme();
+  const { searchQuery } = useData();
   const t = translations[language];
 
   const [data, setData] = useState<VistaHistorialCompleto[]>([]);
@@ -77,6 +79,29 @@ export function MedicalReports() {
     };
     fetchData();
   }, []);
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const searchableData = !normalizedQuery
+    ? data
+    : data.filter((d) => {
+        const folio = String(d.Folio ?? "").toLowerCase();
+        const folioPrefixed = `f-${folio}`;
+        const articulo = String(d.Articulo ?? "").toLowerCase();
+        const beneficiario = String(d.Beneficiario ?? "").toLowerCase();
+        const modulo = String(d.Modulo ?? "").toLowerCase();
+        const operacion = String(d.Operacion ?? "").toLowerCase();
+        const observaciones = String((d as any).observaciones_generales ?? "").toLowerCase();
+
+        return (
+          folio.includes(normalizedQuery) ||
+          folioPrefixed.includes(normalizedQuery) ||
+          articulo.includes(normalizedQuery) ||
+          beneficiario.includes(normalizedQuery) ||
+          modulo.includes(normalizedQuery) ||
+          operacion.includes(normalizedQuery) ||
+          observaciones.includes(normalizedQuery)
+        );
+      });
 
   const generatePDF = (reportName: string, filteredData: VistaHistorialCompleto[]) => {
     const doc = new jsPDF();
@@ -118,21 +143,21 @@ export function MedicalReports() {
       { description: reportType }
     );
 
-    let filtered = [...data];
+    let filtered = [...searchableData];
     const currentDate = new Date();
 
     if (reportType === t.monthlyReport) {
-      filtered = data.filter(d => {
+      filtered = searchableData.filter(d => {
         const itemDate = new Date(d.Fecha_Sistema);
         return itemDate.getMonth() === currentDate.getMonth() && itemDate.getFullYear() === currentDate.getFullYear();
       });
     } else if (reportType === t.annualReport) {
-      filtered = data.filter(d => {
+      filtered = searchableData.filter(d => {
         const itemDate = new Date(d.Fecha_Sistema);
         return itemDate.getFullYear() === currentDate.getFullYear();
       });
     } else if (reportType === t.outflowReport) {
-      filtered = data.filter(d => d.Operacion === 'SALIDA');
+      filtered = searchableData.filter(d => d.Operacion === 'SALIDA');
     }
 
     setTimeout(() => {
@@ -153,7 +178,7 @@ export function MedicalReports() {
 
     toast.info(language === "es" ? "Generando reporte..." : "Generating report...");
 
-    let filtered = data.filter(d => {
+    let filtered = searchableData.filter(d => {
       const itemDate = new Date(d.Fecha_Sistema);
       const start = new Date(startDate);
       const end = new Date(endDate);
@@ -206,6 +231,25 @@ export function MedicalReports() {
         </h2>
         <p className="text-gray-600 dark:text-gray-400 mt-1">{t.subtitle}</p>
       </div>
+
+      {searchQuery.trim() !== "" && (
+        <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-lg border border-[#1798BC]/30 bg-[#1798BC]/10 dark:bg-[#1798BC]/15 text-sm text-gray-800 dark:text-gray-200">
+          <Search className="w-4 h-4 text-[#1798BC] flex-shrink-0" />
+          <span>
+            {language === "es"
+              ? `Filtro activo: '${searchQuery.trim()}' — ${searchableData.length} ${
+                  searchableData.length === 1
+                    ? "registro incluido en los reportes"
+                    : "registros incluidos en los reportes"
+                }`
+              : `Active filter: '${searchQuery.trim()}' — ${searchableData.length} ${
+                  searchableData.length === 1
+                    ? "record included in reports"
+                    : "records included in reports"
+                }`}
+          </span>
+        </div>
+      )}
 
       {/* Quick Reports */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

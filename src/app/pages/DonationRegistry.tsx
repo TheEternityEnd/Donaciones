@@ -77,12 +77,19 @@ export function DonationRegistry() {
     })
     .filter((d: Folio) => {
       if (!searchQuery) return true;
-      const term = searchQuery.toLowerCase();
+      const term = searchQuery.trim().toLowerCase();
+      if (!term) return true;
       const donante = obtenerDonante(d).toLowerCase();
       const idStr = String(d.id || (d as any).Folio || "").toLowerCase();
       const articuloStr = String(d.itemName || (d as any).Articulo || "").toLowerCase();
+      const originStr = String(d.origin || (d as any).Modulo || "").toLowerCase();
       
-      return idStr.includes(term) || articuloStr.includes(term) || donante.includes(term);
+      return (
+        idStr.includes(term) ||
+        articuloStr.includes(term) ||
+        donante.includes(term) ||
+        originStr.includes(term)
+      );
     });
 
   const handleViewDetails = (folio: Folio) => {
