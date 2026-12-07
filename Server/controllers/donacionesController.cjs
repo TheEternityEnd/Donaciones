@@ -58,6 +58,106 @@ const registrarMovimiento = async (req, res, next) => {
     await client.query('BEGIN');
 
     const idUsuarioActivo = req.usuario?.id_usuario || folio.id_usuario_registra || 1;
+    const areaOrigen = folio.area_origen || 'Farmacia';
+    const esAltaNuevoOrtopedia =
+      areaOrigen === 'Ortopedia' &&
+      !detalle.id_item_externo &&
+      (folio.tipo_movimiento || 'ENTRADA').toUpperCase() === 'ENTRADA';
+
+    const movUpper = esAltaNuevoOrtopedia
+      ? 'ENTRADA'
+      : (folio.tipo_movimiento || 'ENTRADA').toUpperCase();
+
+    let idItemExternoFinal = detalle.id_item_externo || null;
+    let categoriaFinal = detalle.categoria || 'MEDICAMENTO';
+    let nombreItemFinal = detalle.nombre_item || 'Desconocido';
+    let cantNum = Math.max(1, parseInt(detalle.cantidad) || 1);
+    let loteSerieFinal = detalle.lote_serie || null;
+    let estadoFisicoFinal = detalle.estado_fisico || detalle.estado_fisico_entrega || null;
+    let codigoGenerado = null;
+
+    // Alta individual de nuevo aparato en ortopedia.inventario
+    if (esAltaNuevoOrtopedia) {
+      let catRow = null;
+      const rawCatId = detalle.categoria_id ?? detalle.id_categoria;
+
+      if (rawCatId !== undefined && rawCatId !== null && String(rawCatId).trim() !== '' && !Number.isNaN(Number(rawCatId))) {
+        const catRes = await client.query(
+          'SELECT id_categoria, categoria, abreviacion FROM ortopedia.categorias WHERE id_categoria = $1 FOR UPDATE',
+          [Number(rawCatId)]
+        );
+        catRow = catRes.rows[0] || null;
+      }
+
+      if (!catRow && detalle.categoria) {
+        const catText = String(detalle.categoria).trim();
+        const catRes = await client.query(
+          `SELECT id_categoria, categoria, abreviacion
+           FROM ortopedia.categorias
+           WHERE LOWER(TRIM(categoria)) = LOWER($1)
+              OR LOWER(TRIM(abreviacion)) = LOWER($1)
+              OR id_categoria::text = $1
+           LIMIT 1
+           FOR UPDATE`,
+          [catText]
+        );
+        catRow = catRes.rows[0] || null;
+      }
+
+      if (!catRow) {
+        await client.query('ROLLBACK');
+        return res.status(400).json({ error: 'Categoría de ortopedia inválida o no encontrada.' });
+      }
+
+      const nombreAparato = String(detalle.nombre_item || '').trim();
+      if (!nombreAparato) {
+        await client.query('ROLLBACK');
+        return res.status(400).json({ error: 'El nombre del aparato ortopédico es requerido.' });
+      }
+
+      const abrev = String(catRow.abreviacion).trim().toUpperCase();
+      const categoriaNombre = String(catRow.categoria).trim();
+
+      const codesRes = await client.query(
+        'SELECT codigo_articulo FROM ortopedia.inventario WHERE codigo_articulo LIKE $1',
+        [`${abrev}-%`]
+      );
+
+      let maxSeq = 0;
+      const escapedAbrev = abrev.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const codeRegex = new RegExp(`^${escapedAbrev}-(\\d+)$`, 'i');
+      for (const row of codesRes.rows) {
+        const match = String(row.codigo_articulo || '').trim().match(codeRegex);
+        if (match) {
+          const seq = parseInt(match[1], 10);
+          if (!Number.isNaN(seq) && seq > maxSeq) {
+            maxSeq = seq;
+          }
+        }
+      }
+
+      codigoGenerado = `${abrev}-${String(maxSeq + 1).padStart(3, '0')}`;
+      const descripcionAparato =
+        detalle.descripcion !== undefined && detalle.descripcion !== null
+          ? String(detalle.descripcion).trim()
+          : '';
+      const estadoFisicoOrtopedia = String(estadoFisicoFinal || 'Bueno').trim() || 'Bueno';
+
+      const invInsertRes = await client.query(
+        `INSERT INTO ortopedia.inventario
+         (codigo_articulo, nombre, descripcion, categoria, cantidad_total, cantidad_disponible, estado_fisico)
+         VALUES ($1, $2, $3, $4, 1, 1, $5)
+         RETURNING id_articulo, codigo_articulo`,
+        [codigoGenerado, nombreAparato, descripcionAparato, categoriaNombre, estadoFisicoOrtopedia]
+      );
+
+      idItemExternoFinal = invInsertRes.rows[0].id_articulo;
+      categoriaFinal = categoriaNombre;
+      nombreItemFinal = nombreAparato;
+      cantNum = 1;
+      loteSerieFinal = detalle.lote_serie || codigoGenerado;
+      estadoFisicoFinal = estadoFisicoOrtopedia;
+    }
 
     // 1. Inserción de cabecera en folios_maestros
     const fmQuery = `
@@ -66,8 +166,8 @@ const registrarMovimiento = async (req, res, next) => {
       VALUES ($1, $2, $3, $4, $5) RETURNING id_folio;
     `;
     const fmValues = [
-      (folio.tipo_movimiento || 'ENTRADA').toUpperCase(),
-      folio.area_origen || 'Farmacia',
+      movUpper,
+      areaOrigen,
       idUsuarioActivo,
       folio.observaciones_generales || '',
       String(folio.estatus_folio ?? 'true')
@@ -76,7 +176,6 @@ const registrarMovimiento = async (req, res, next) => {
     const id_folio = fmResult.rows[0].id_folio;
 
     // 2. Inserción de detalle
-    const cantNum = Math.max(1, parseInt(detalle.cantidad) || 1);
     const doQuery = `
       INSERT INTO donaciones.detalle_operaciones 
       (id_folio, categoria, id_item_externo, nombre_item, cantidad, lote_serie, estado_fisico_entrega, fecha_caducidad)
@@ -84,18 +183,17 @@ const registrarMovimiento = async (req, res, next) => {
     `;
     const doValues = [
       id_folio,
-      detalle.categoria || 'MEDICAMENTO',
-      detalle.id_item_externo || null,
-      detalle.nombre_item || 'Desconocido',
+      categoriaFinal,
+      idItemExternoFinal,
+      nombreItemFinal,
       cantNum,
-      detalle.lote_serie || null,
-      detalle.estado_fisico_entrega || null,
+      loteSerieFinal,
+      estadoFisicoFinal,
       detalle.fecha_caducidad || null
     ];
     await client.query(doQuery, doValues);
 
     // 3. Control de préstamos si aplica
-    const movUpper = (folio.tipo_movimiento || '').toUpperCase();
     if (movUpper === 'PRESTAMO' && prestamo) {
       const cpQuery = `
         INSERT INTO donaciones.control_prestamos 
@@ -115,8 +213,8 @@ const registrarMovimiento = async (req, res, next) => {
       await client.query(cpQuery, cpValues);
     }
 
-    // 4. 🌟 Sincronización Automática de Stock en Ortopedia
-    if (detalle.id_item_externo) {
+    // 4. 🌟 Sincronización Automática de Stock en Ortopedia (solo para artículos existentes)
+    if (!esAltaNuevoOrtopedia && detalle.id_item_externo) {
       if (movUpper === 'SALIDA' || movUpper === 'PRESTAMO') {
         await client.query(
           'UPDATE ortopedia.inventario SET cantidad_disponible = GREATEST(0, cantidad_disponible - $1) WHERE id_articulo = $2',
@@ -131,7 +229,11 @@ const registrarMovimiento = async (req, res, next) => {
     }
 
     await client.query('COMMIT');
-    res.status(201).json({ success: true, id_folio: id_folio });
+    res.status(201).json({
+      success: true,
+      id_folio: id_folio,
+      ...(codigoGenerado ? { codigo: codigoGenerado } : {})
+    });
   } catch (error) {
     await client.query('ROLLBACK');
     next(error);

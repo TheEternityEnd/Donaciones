@@ -30,11 +30,14 @@ export interface FolioMaestro {
 export interface DetalleOperacion {
   id_detalle?: number;
   id_folio: number;
-  categoria: 'MEDICAMENTO' | 'INSUMO' | 'EQUIPO' | 'DENTAL' | 'ROPA';
+  categoria: 'MEDICAMENTO' | 'INSUMO' | 'EQUIPO' | 'DENTAL' | 'ROPA' | string;
+  categoria_id?: number;
   id_item_externo?: number; // ID de farmacia u ortopedia
   nombre_item: string;
+  descripcion?: string;
   cantidad: number;
   lote_serie?: string;
+  estado_fisico?: string;
   estado_fisico_entrega?: string;
   fecha_caducidad?: string;
 }
@@ -88,10 +91,18 @@ export interface AlertaStock {
   modulo: 'Farmacia' | 'Ortopedia';
 }
 
+export interface CategoriaOrtopedia {
+  id_categoria: number;
+  categoria: string;
+  abreviacion: string;
+}
+
 export interface InventarioItem {
   category: string;
   name: string;
   subcategory: string;
   stock: number;
   minimum: number;
+  codigo?: string | null;
+  estado_fisico?: string | null;
 }

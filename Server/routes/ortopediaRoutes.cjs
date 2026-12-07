@@ -18,4 +18,12 @@ router.get([
   '/donaciones/ortopedia/beneficiarios'
 ], controller.getOrtopediaBeneficiarios);
 
+// Catálogo de categorías de ortopedia
+router.get([
+  '/ortopedia/categorias',
+  '/ortopedia-categorias',
+  '/donaciones/ortopedia-categorias',
+  '/donaciones/ortopedia/categorias'
+], controller.getOrtopediaCategorias);
+
 module.exports = router;

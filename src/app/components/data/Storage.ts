@@ -4,7 +4,8 @@ import {
     FolioMaestro,
     DetalleOperacion,
     ControlPrestamo,
-    InventarioItem
+    InventarioItem,
+    CategoriaOrtopedia
 } from '../../pages/type';
 
 /**
@@ -117,6 +118,15 @@ export const storage = {
         return Array.isArray(data) ? data : [];
     },
 
+    /**
+     * Obtiene el catálogo de categorías de ortopedia.
+     */
+    async getCategoriasOrtopedia(): Promise<CategoriaOrtopedia[]> {
+        const response = await fetchWithAuth(`${API_URL}/ortopedia-categorias`, getFetchOptions('GET'));
+        const data = await response.json();
+        return Array.isArray(data) ? data : [];
+    },
+
     // --- GESTIÓN DE PRÉSTAMOS (FORMATO AMARILLO) ---
     /**
      * Obtiene los préstamos de equipo médico que aún no han sido devueltos.
@@ -166,7 +176,7 @@ export const storage = {
         folio: Omit<FolioMaestro, 'id_folio'>,
         detalle: Omit<DetalleOperacion, 'id_detalle'>,
         prestamo?: Omit<ControlPrestamo, 'id_prestamo'>
-    }): Promise<{ success: boolean, id_folio?: number }> {
+    }): Promise<{ success: boolean, id_folio?: number, codigo?: string }> {
         const response = await fetchWithAuth(`${API_URL}/registrar`, getFetchOptions('POST', payload));
         return await response.json();
     },

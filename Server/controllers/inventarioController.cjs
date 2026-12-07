@@ -19,14 +19,18 @@ const getInventarioConsolidado = async (req, res, next) => {
         name,
         subcategory,
         stock,
-        minimum
+        minimum,
+        codigo,
+        estado_fisico
       FROM (
         SELECT
           'Ortopedia' AS category,
           o.nombre AS name,
           COALESCE(NULLIF(TRIM(o.categoria), ''), 'Ortopedia') AS subcategory,
           COALESCE(o.cantidad_disponible, 0)::int AS stock,
-          GREATEST(1, CEIL(COALESCE(o.cantidad_total, 1) * 0.2))::int AS minimum
+          GREATEST(1, CEIL(COALESCE(o.cantidad_total, 1) * 0.2))::int AS minimum,
+          o.codigo_articulo AS codigo,
+          o.estado_fisico AS estado_fisico
         FROM ortopedia.inventario o
 
         UNION ALL
@@ -36,7 +40,9 @@ const getInventarioConsolidado = async (req, res, next) => {
           m.nombre AS name,
           COALESCE(NULLIF(TRIM(m.tipo_medicamento), ''), 'Medicamento') AS subcategory,
           COALESCE(SUM(e.cantidad_actual), 0)::int AS stock,
-          COALESCE(m.stock_minimo, 0)::int AS minimum
+          COALESCE(m.stock_minimo, 0)::int AS minimum,
+          NULL::varchar AS codigo,
+          NULL::varchar AS estado_fisico
         FROM farmacia.medicamentos m
         LEFT JOIN farmacia.existencias e ON e.id_medicamento = m.id_medicamento
         WHERE COALESCE(m.activo, true) = true
@@ -49,7 +55,9 @@ const getInventarioConsolidado = async (req, res, next) => {
           i.nombre_insumo AS name,
           COALESCE(NULLIF(TRIM(i.tipo_insumo), ''), 'Insumo') AS subcategory,
           COALESCE(i.cantidad_actual, 0)::int AS stock,
-          20::int AS minimum
+          20::int AS minimum,
+          NULL::varchar AS codigo,
+          NULL::varchar AS estado_fisico
         FROM farmacia.insumos i
       ) AS inventario_consolidado
       ORDER BY
