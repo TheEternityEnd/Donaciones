@@ -61,6 +61,10 @@ export function Inventory() {
       }
     };
     fetchData();
+    window.addEventListener("donationsUpdated", fetchData);
+    return () => {
+      window.removeEventListener("donationsUpdated", fetchData);
+    };
   }, []);
 
   const getCalculatedStatus = (stock: number, minimum: number) => {
@@ -83,6 +87,7 @@ export function Inventory() {
   const getStockPercentage = (stock: number, minimum: number) => {
     const stockNum = Number(stock);
     const minNum = Number(minimum);
+    if (minNum <= 0) return stockNum > 0 ? 100 : 0;
     return Math.min((stockNum / (minNum * 2)) * 100, 100);
   };
 
@@ -130,7 +135,23 @@ export function Inventory() {
                     </div>
                     <div>
                       <h3 className="font-semibold text-gray-900 dark:text-white">{item.name}</h3>
-                      <p className="text-sm text-gray-500 dark:text-gray-400">{item.category}</p>
+                      <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-sm text-gray-500 dark:text-gray-400">
+                        <span>
+                          {item.category === "Farmacia"
+                            ? t.pharmacy
+                            : item.category === "Ortopedia"
+                              ? t.orthopedics
+                              : item.category}
+                        </span>
+                        {item.subcategory && (
+                          <>
+                            <span aria-hidden="true">•</span>
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-700/60 dark:text-gray-300">
+                              {item.subcategory}
+                            </span>
+                          </>
+                        )}
+                      </div>
                     </div>
                   </div>
                   {getStatusBadge(status)}
